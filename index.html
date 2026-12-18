@@ -1,0 +1,111 @@
+<!DOCTYPE html><html lang="zh"><head><meta charset="utf-8"><title>蛊界·推演</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0d0b10">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="蛊界推演">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#0d0b10;--cd:#17141c;--tx:#d9d2c3;--mu:#8a8294;--ac:#c9a24b;--bd:#2b2632;--rd:#d0606a;--gn:#5fb08f;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:dark}
+@media(prefers-color-scheme:light){:root:not([data-theme=dark]){--bg:#f3eee3;--cd:#fffaf0;--tx:#2a2420;--mu:#7a7068;--ac:#8a6a14;--bd:#d8ceb8;--rd:#a8333c;--gn:#2f7a58;color-scheme:light}}
+:root[data-theme=dark]{--bg:#0d0b10}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--tx);font:14px/1.5 -apple-system,"PingFang SC","Noto Sans SC",sans-serif}
+body{max-width:720px;margin:auto;padding:10px}
+h1{font-size:17px;margin:2px 0;color:var(--ac)}#date{color:var(--mu);font-size:12px}
+button,select{background:var(--cd);color:var(--tx);border:1px solid var(--bd);border-radius:8px;padding:8px 11px;font:inherit;margin:3px 3px 0 0}
+button.on{border-color:var(--ac);color:var(--ac)}
+nav{display:flex;gap:4px;margin:8px 0;position:sticky;top:0;background:var(--bg);padding:4px 0}nav button{flex:1;margin:0}
+section{display:none}section.on{display:block}
+.r{position:relative;display:flex;align-items:center;gap:6px;background:var(--cd);border:1px solid var(--bd);border-radius:8px;padding:8px 8px 10px;margin-bottom:5px;overflow:hidden}
+.r i,.c i{width:9px;height:9px;border-radius:50%;flex:none;display:inline-block;margin-right:4px}.r b{flex:1}.r small,.c small{color:var(--mu)}.r.d{opacity:.35}
+.r u{position:absolute;left:0;bottom:0;height:3px}
+.g{display:grid;grid-template-columns:1fr 1fr;gap:6px}.c{background:var(--cd);border:1px solid var(--bd);border-radius:8px;padding:8px}.c h4{margin:0 0 4px;color:var(--ac)}.c p{margin:2px 0}
+#log p{margin:0 0 5px;padding-bottom:5px;border-bottom:1px solid var(--bd)}.w{color:var(--rd)}.b{color:#d9a14b}.k{color:var(--rd);font-weight:700}.g2{color:var(--gn)}
+#ms{background:var(--cd);border:1px solid var(--bd);border-radius:8px;padding:8px;margin-bottom:6px}
+</style></head><body>
+<h1>蛊界·推演</h1><div id="date"></div>
+<div><button id="b0" onclick="sp(0)">⏸</button><button id="b1" onclick="sp(1)">▶</button><button id="b2" onclick="sp(2)">▶▶</button><button id="b3" onclick="sp(3)">▶▶▶</button><button onclick="go(1)">+1月</button>
+<select id="sc" onchange="newGame(this.value)"></select></div>
+<nav><button class="on" onclick="tab(0,this)">势力</button><button onclick="tab(1,this)">地图</button><button onclick="tab(2,this)">战报</button><button onclick="tab(3,this)">游历</button></nav>
+<section class="on" id="fac"></section><section><div class="g" id="map"></div></section><section id="log"></section>
+<section><div id="ms"></div><select id="dd" onchange="S.me.dao=+this.value"><option value="0">力道</option><option value="1">智道</option><option value="2">血道</option><option value="3">魂道</option></select><select id="rg"></select><button onclick="ma('tour')">游历</button><button onclick="ma('train')">修炼突破</button><button onclick="ma('raid')">掠夺本域</button><br><select id="jf"></select><button onclick="ma('join')">投靠</button><button onclick="ma('found')">建家族(250元石)</button></section>
+<script>
+const $=s=>document.querySelector(s),R=(a,b)=>b===undefined?Math.random()*a:a+Math.random()*(b-a),CN='零一二三四五六七八九',REG=['中洲','北原','南疆','西漠','东海'],
+COL=['#c9a24b','#d0606a','#5fb08f','#6a8fe0','#b06ac9','#e08f4e','#4eb5c9','#9ac94e','#e04e9a','#a39cb0'],
+SC={chaos:{n:'架空蛊界大乱',res:1,life:1,h:25,mx:9},war:{n:'五域大战',res:1,life:1,h:20,mx:9},rise:{n:'门派崛起',res:1,life:1,h:10,mx:8},dusk:{n:'末法·蛊仙黄昏',res:.6,life:.7,h:20,mx:6}},
+SEED=[['天鹤门','门派','正',0],['古月家','家族','正',2],['血翼宗','魔道','魔',1],['白家寨','家族','正',2],['魂殿','魔道','魔',3],['商盟','商队','中',4],['无上福地','福地','正',0],['海棠岛','家族','中',4],['炼血堂','魔道','魔',1],['金石宗','门派','正',3]];
+const DAOS=['力道','智道','血道','魂道'],DI=[1,1,2,0,3,1,3,0,2,0],BEAT={0:1,1:3,3:2,2:0};
+let S,spd=0,tm;
+// ===== 数据与工具 =====
+const pw=f=>f.mem*.5*(f.dao==0?1.3:1)+f.top**2*9+f.gu*.15,own=f=>S.st.filter(s=>s.o===f.id),key=(a,b)=>Math.min(a,b)+'-'+Math.max(a,b),isAl=(a,b)=>S.al[key(a,b)],
+allies=f=>S.f.filter(g=>g.alive&&g.id!=f.id&&isAl(f.id,g.id)),
+L=(t,c='')=>{S.log.unshift([`${(S.t/12|0)+1}年${S.t%12+1}月 ${t}`,c]);S.log.length=Math.min(S.log.length,150)},
+pick=w=>{let t=0,x;for(const k in w)t+=w[k];x=R(t);for(const k in w)if((x-=w[k])<0)return k;return'dev'};
+function newGame(k){const sc=SC[k];S={k,t:0,f:[],st:[],log:[],al:{},rel:[],me:{dao:1,top:1,stones:30,gu:10,life:60,fame:0,at:0,join:null,fid:null,dead:false},realm:null,end:false};
+ REG.forEach((r,i)=>['灵泉','蛊窟','矿脉'].forEach(n=>S.st.push({n:r+n,reg:i,v:R(6,12)*(i==4?1.2:1)|0,o:null})));
+ SEED.forEach((s,i)=>{const mo=s[2]=='魔',sh=s[1]=='商队',xn=s[1]=='福地';
+  S.f.push({id:i,name:s[0],type:s[1],al:s[2],mem:R(30,70)|0,top:Math.min(sc.mx,1+(R(3)|0)+(xn?2:0)),stones:R(100,250),gu:R(50,120),life:R(40,80)*sc.life,dao:DI[i],alive:true,aggr:mo?R(.6,.95):R(.2,.55),greed:sh?R(.7,1):R(.2,.8),loyal:mo?R(.1,.4):R(.5,.9),xian:xn});
+  const h=S.st.find(x=>x.reg==s[3]&&x.o===null);if(h)h.o=i});
+ S.f.forEach((a,i)=>{S.rel[i]=S.f.map((b,j)=>R(-15,15)-R(sc.h)-(a.al!=b.al&&a.al!='中'&&b.al!='中'?25:0))});
+ if(k=='war'){const A=[0,1,3,6,9],B=[2,4,8,5,7];[A,B].forEach(g=>g.forEach(x=>g.forEach(y=>{if(x<y)S.al[key(x,y)]=1})));A.forEach(x=>B.forEach(y=>{S.rel[x][y]=-60;S.rel[y][x]=-60}))}
+ if(k=='rise'){const f=S.f[7];f.rise=1;f.top=1;f.mem=20;L('海棠岛天降异数，一支新势力蠢蠢欲动','g2')}
+ L(`【${sc.n}】蛊界风云再起`,'g2');render()}
+// ===== 战争与AI =====
+function kill(a,b){b.alive=false;a.stones+=b.stones*.7;a.gu+=b.gu*.7;a.mem+=b.mem*.3;b.mem=0;S.al=Object.fromEntries(Object.entries(S.al).filter(([k])=>!k.split('-').includes(''+b.id)));L(`${a.name}斩草除根，${b.name}覆灭`,'k')}
+function war(a,b,sn){const sa=allies(a).filter(g=>g.id!=b.id).reduce((s,g)=>s+pw(g)*.3,0),sb=allies(b).filter(g=>g.id!=a.id).reduce((s,g)=>s+pw(g)*.4,0),
+ A=(pw(a)+sa)*R(.8,1.2)*(sn?1.3:1)*(BEAT[a.dao]==b.dao?1.2:1),D=(pw(b)+sb)*R(.9,1.3)*1.1*(BEAT[b.dao]==a.dao?1.2:1);S.rel[b.id][a.id]-=30;S.rel[a.id][b.id]-=15;
+ if(A>D){const ss=own(b).sort(()=>Math.random()-.5).slice(0,2);ss.forEach(s=>s.o=a.id);const lt=b.stones*.35;b.stones-=lt;a.stones+=lt;if(a.dao==2)a.mem+=b.mem*.15;b.mem*=.78;a.mem*=.93;
+  L(`${a.name}${sn?'背刺':'攻伐'}${b.name}${BEAT[a.dao]==b.dao?'（'+DAOS[a.dao]+'克制）':''}，夺${ss.length?ss.map(s=>s.n).join('、'):'资财'}`,'w');
+  if(!own(b).length&&pw(b)<pw(a)*.4&&(a.aggr>.45||b.mem<12))kill(a,b)}
+ else{a.mem*=.85;b.mem*=.96;L(`${a.name}进攻${b.name}受挫`,'w')}}
+function econ(f){const sc=SC[S.k],inc=own(f).reduce((a,s)=>a+s.v,0)*sc.res*(f.rise?1.4:1);
+ f.stones+=inc+f.mem*.15;f.gu+=inc*.25;f.mem+=Math.max(.2,f.mem*.012*(f.rise?2:1));f.life-=1/12*(f.dao==3?.7:1);
+ if(f.life<=0){if(f.top>1){f.top--;f.life=R(25,50)*sc.life;L(`${f.name}老祖寿元耗尽坐化，实力大损`,'b')}else{f.mem*=.8;f.life=R(20,40)}}
+ const c=f.top**2*90;if(f.top<sc.mx&&f.stones>c*1.5&&Math.random()<.1){f.stones-=c;if(Math.random()<.55-f.top*.03+(f.dao==3?.1:0)){f.top++;f.life+=R(25,45);L(`${f.name}突破至${CN[f.top]}转`,'g2')}else{f.mem*=.9;L(`${f.name}突破失败，折损人手`,'b')}}
+ if(f.mem<3||(!own(f).length&&f.mem<8)){f.alive=false;L(`${f.name}凋零消散`,'k')}}
+function act(f){const o=S.f.filter(g=>g.alive&&g.id!==f.id),al=allies(f),anx=f.life<12?1:0,
+ w={dev:3,hoard:f.greed*2.5,ally:al.length<2?1.5:.3,raid:f.aggr*3+anx*3,betray:0,chase:S.realm?4:0,scheme:f.xian?1.5:(f.dao==1?.8:0)},weak=al.find(g=>pw(f)>pw(g)*1.8);
+ if(weak)w.betray=(1-f.loyal)*4;const k=pick(w);
+ if(k=='dev'){f.mem+=f.mem*.04;f.gu+=f.stones*.1;f.stones*=.9}
+ else if(k=='hoard'){f.stones*=1.05}
+ else if(k=='ally'){const c=o.filter(g=>!isAl(f.id,g.id)&&S.rel[f.id][g.id]>-25).sort((a,b)=>S.rel[f.id][b.id]-S.rel[f.id][a.id])[0];if(c&&Math.random()<(f.dao==1?.9:.7)){S.al[key(f.id,c.id)]=1;S.rel[f.id][c.id]+=20;S.rel[c.id][f.id]+=20;L(`${f.name}与${c.name}结盟`,'g2')}}
+ else if(k=='raid'){let best=null,bs=0;o.filter(g=>!isAl(f.id,g.id)).forEach(g=>{const ra=pw(f)/(pw(g)+allies(g).reduce((s,x)=>s+pw(x)*.5,0)),sc=(own(g).length*25+g.stones*.3)*Math.min(ra,2.5)*(ra>1.1?1:.1)*(S.rel[f.id][g.id]>30?.3:1);if(sc>bs){bs=sc;best=g}});if(best)war(f,best)}
+ else if(k=='betray'){S.al[key(f.id,weak.id)]=0;S.f.forEach(g=>{if(g.id!=f.id)S.rel[g.id][f.id]-=8});S.rel[weak.id][f.id]-=60;L(`${f.name}背信弃义，撕毁与${weak.name}的盟约`,'b');war(f,weak,true)}
+ else if(k=='chase'&&S.realm)S.realm.ch.push(f.id);
+ else if(k=='scheme'&&o.length>2){const a=o[R(o.length)|0],b=o[R(o.length)|0];if(a!==b){S.rel[a.id][b.id]-=25;S.rel[b.id][a.id]-=25;L(`蛊仙暗中布局，${f.name}挑动${a.name}与${b.name}反目`,'b')}}}
+function step(){if(S.end)return;S.t++;
+ S.f.filter(f=>f.alive).sort(()=>Math.random()-.5).forEach(f=>{if(f.alive){econ(f);if(f.alive)act(f)}});
+ if(Math.random()<.12){const r=R(5)|0;S.f.forEach(f=>{if(f.alive&&own(f).some(s=>s.reg==r)){f.mem*=.88;f.stones*=.85}});L(`${REG[r]}天灾降临，诸势力损失惨重`,'b')}
+ if(!S.realm&&Math.random()<.1){S.realm={reg:R(5)|0,prize:R(200,500)|0,ch:[],ttl:2};L(`${REG[S.realm.reg]}现${['蛊仙洞府','上古蛊窟','天庭残卷','福地遗迹'][R(4)|0]}，各方蠢蠢欲动`,'g2')}
+ else if(S.realm){const m=S.realm;if(m.ch.length){const c=m.ch.map(i=>S.f[i]).filter(f=>f.alive).sort((a,b)=>pw(b)*R(.7,1.3)-pw(a)*R(.7,1.3)),wn=c[0];if(wn){c.slice(1).forEach(f=>f.mem*=.93);wn.stones+=m.prize;wn.gu+=m.prize*.4;if(Math.random()<.15&&wn.top<SC[S.k].mx)wn.top++;L(`${wn.name}夺得${REG[m.reg]}机缘（${c.length}家争夺）`,'g2')}S.realm=null}else if(--m.ttl<=0){S.realm=null}}
+ const me=S.me;if(!me.dead){me.life-=1/12;if(me.join!==null&&S.f[me.join].alive){me.stones+=4*me.top;me.gu+=1}else me.join=null;if(me.life<=0){me.dead=true;L('你寿元耗尽，坐化于天地间。继续观战。','k')}}
+ if(me.fid!==null&&!S.f[me.fid].alive){me.fid=null;L('你的家族覆灭了','k')}
+ const al=S.f.filter(f=>f.alive);if(al.length<=1||al.some(f=>own(f).length>=11)){S.end=true;spd=0;L(`天下一统：${al.sort((a,b)=>pw(b)-pw(a))[0].name}问鼎蛊界`,'k')}}
+// ===== 流浪蛊师 =====
+function ma(k){const m=S.me;if(m.dead||S.end)return;const rg=+$('#rg').value;
+ if(k=='tour'){m.at=rg;const g=R(8,30)*m.top*(m.dao==1?1.3:1);m.stones+=g;m.gu+=g*.3;if(Math.random()<(m.dao==1?.06:.12)){m.life-=R(2,6);m.stones*=.7;L('你游历遇险，负伤而逃','b')}else if(Math.random()<.08){m.stones+=100;L('你得蛊仙遗泽，大有收获','g2')}else L(`你游历${REG[rg]}，得${g|0}元石`)}
+ if(k=='train'){const c=m.top**2*30;if(m.stones<c||m.top>=SC[S.k].mx)L('元石不足或已至瓶颈','b');else{m.stones-=c;if(Math.random()<.5-.04*m.top+(m.dao==3?.1:0)){m.top++;m.life+=R(20,40);L(`你突破至${CN[m.top]}转`,'g2')}else{m.life-=R(3,8);L('你突破失败，折损寿元','b')}}}
+ if(k=='raid'){const t=S.f.filter(f=>f.alive&&f.id!==m.join&&own(f).some(s=>s.reg==m.at)).sort((a,b)=>pw(a)-pw(b))[0];if(!t)L('此域无可掠夺之势力');else if((m.top**2*9+m.gu*.15)*(m.dao==0?1.3:1)>pw(t)*.5*R(.8,1.2)*R(.8,1.2)){const g=(t.stones*.15+t.gu*.1)*(m.dao==2?1.5:1);m.stones+=g;m.fame+=5;t.stones*=.9;t.mem*=.97;L(`你潜入${t.name}劫掠，得${g|0}元石`,'w')}else{m.life-=R(4,10);m.gu*=.7;L(`你劫掠${t.name}失手，险死还生`,'b')}}
+ if(k=='join'){const f=S.f[+$('#jf').value];if(f&&f.alive){m.join=f.id;f.mem+=1;L(`你投靠了${f.name}`,'g2')}}
+ if(k=='found'){const s=S.st.find(x=>x.o===null);if(m.top<2||m.stones<250||!s||m.fid!==null)L('无法建立家族：需二转、250元石与无主资源点','b');else{const id=S.f.length;S.f.push({id,name:'你的家族',type:'家族',al:'中',dao:m.dao,mem:12,top:m.top,stones:50,gu:m.gu,life:m.life,alive:true,aggr:.4,greed:.5,loyal:.7,me:1});S.rel.forEach(r=>r.push(R(-10,10)));S.rel.push(S.f.map(()=>R(-10,10)));s.o=id;m.stones-=250;m.fid=id;m.join=id;L(`你在${REG[s.reg]}创立家族`,'g2')}}
+ step();render()}
+// ===== 界面 =====
+function render(){const m=S.me;$('#date').textContent=`第${(S.t/12|0)+1}年${S.t%12+1}月 · ${SC[S.k].n}`;
+ const fs=[...S.f].sort((a,b)=>b.alive-a.alive||pw(b)-pw(a)),mx=Math.max(...S.f.map(pw),1);
+ $('#fac').innerHTML=fs.map(f=>`<div class="r ${f.alive?'':'d'}"><i style="background:${COL[f.id%10]}"></i><b>${f.name}</b><small>${f.type}·${f.al}·${DAOS[f.dao]}${f.me?'·你':''}</small><span>${CN[f.top]}转 ${own(f).length}地${f.alive?' 盟'+allies(f).length:' 灭'}</span><u style="width:${f.alive?pw(f)/mx*100:0}%;background:${COL[f.id%10]}"></u></div>`).join('');
+ $('#map').innerHTML=REG.map((n,i)=>`<div class="c"><h4>${n}${S.realm&&S.realm.reg==i?' ✦秘境':''}${m.at==i?' 📍':''}</h4>${S.st.filter(s=>s.reg==i).map(s=>`<p><i style="background:${s.o===null?'#555':COL[s.o%10]}"></i>${s.n.slice(2)} <small>${s.o===null?'无主':S.f[s.o].name}</small></p>`).join('')}</div>`).join('');
+ $('#log').innerHTML=S.log.slice(0,60).map(l=>`<p class="${l[1]=='g2'?'g2':l[1]}">${l[0]}</p>`).join('');
+ $('#ms').innerHTML=m.dead?'你已坐化，转为观战。':`${CN[m.top]}转${DAOS[m.dao]}蛊师 · 寿元${m.life|0}年 · 元石${m.stones|0} · 蛊虫${m.gu|0} · 声望${m.fame}<br><small style="color:var(--mu)">所在：${REG[m.at]} · ${m.join!==null?'效力：'+S.f[m.join].name:'散修'}</small>`;
+ $('#dd').value=m.dao;$('#dd').disabled=m.top>1;const jf=$('#jf'),v=jf.value;jf.innerHTML=S.f.filter(f=>f.alive).map(f=>`<option value="${f.id}">${f.name}</option>`).join('');jf.value=v;
+ for(let i=0;i<4;i++)$('#b'+i).className=i==spd?'on':'';
+ try{if(S.t%12==0)localStorage.setItem('gujie',JSON.stringify(S))}catch(e){}}
+const go=n=>{for(let i=0;i<n;i++)step();render()},sp=n=>{spd=n;clearInterval(tm);if(n)tm=setInterval(()=>go([0,1,3,10][spd]),800);render()},
+tab=(i,b)=>{document.querySelectorAll('section').forEach((s,j)=>s.className=j==i?'on':'');document.querySelectorAll('nav button').forEach(x=>x.className='');b.className='on'};
+$('#sc').innerHTML=Object.keys(SC).map(k=>`<option value="${k}">${SC[k].n}</option>`).join('');
+$('#rg').innerHTML=REG.map((n,i)=>`<option value="${i}">${n}</option>`).join('');
+let ld=null;try{ld=JSON.parse(localStorage.getItem('gujie'))}catch(e){}
+if(ld&&ld.f){S=ld;S.f.forEach(f=>{if(f.dao===undefined)f.dao=f.id%4});if(S.me.dao===undefined)S.me.dao=1;$('#sc').value=S.k;render()}else newGame('chaos');sp(1);
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script></body></html>
