@@ -56,22 +56,22 @@ function newGame(k){const sc=SC[k];S={k,t:0,f:[],st:[],log:[],al:{},rel:[],me:{d
 function kill(a,b){b.alive=false;a.stones+=b.stones*.7;a.gu+=b.gu*.7;a.mem+=b.mem*.3;b.mem=0;S.al=Object.fromEntries(Object.entries(S.al).filter(([k])=>!k.split('-').includes(''+b.id)));L(`${a.name}斩草除根，${b.name}覆灭`,'k')}
 function war(a,b,sn){const sa=allies(a).filter(g=>g.id!=b.id).reduce((s,g)=>s+pw(g)*.3,0),sb=allies(b).filter(g=>g.id!=a.id).reduce((s,g)=>s+pw(g)*.4,0),
  A=(pw(a)+sa)*R(.8,1.2)*(sn?1.3:1)*(BEAT[a.dao]==b.dao?1.2:1),D=(pw(b)+sb)*R(.9,1.3)*1.1*(BEAT[b.dao]==a.dao?1.2:1);S.rel[b.id][a.id]-=30;S.rel[a.id][b.id]-=15;
- if(A>D){const ss=own(b).sort(()=>Math.random()-.5).slice(0,2);ss.forEach(s=>s.o=a.id);const lt=b.stones*.35;b.stones-=lt;a.stones+=lt;if(a.dao==2)a.mem+=b.mem*.15;b.mem*=.78;a.mem*=.93;
+ if(A>D){const ss=own(b).sort(()=>Math.random()-.5).slice(0,own(b).length>2?2:1);ss.forEach(s=>s.o=a.id);b.shield=4;a.cd=2;const lt=b.stones*.35;b.stones-=lt;a.stones+=lt;if(a.dao==2)a.mem+=b.mem*.15;b.mem*=.84;a.mem*=.95;
   L(`${a.name}${sn?'背刺':'攻伐'}${b.name}${BEAT[a.dao]==b.dao?'（'+DAOS[a.dao]+'克制）':''}，夺${ss.length?ss.map(s=>s.n).join('、'):'资财'}`,'w');
-  if(!own(b).length&&pw(b)<pw(a)*.4&&(a.aggr>.45||b.mem<12))kill(a,b)}
- else{a.mem*=.85;b.mem*=.96;L(`${a.name}进攻${b.name}受挫`,'w')}}
-function econ(f){const sc=SC[S.k],inc=own(f).reduce((a,s)=>a+s.v,0)*sc.res*(f.rise?1.4:1);
+  if(!own(b).length&&pw(b)<pw(a)*.45&&b.mem<30&&Math.random()<.7)kill(a,b)}
+ else{a.mem*=.92;b.mem*=.97;L(`${a.name}进攻${b.name}受挫`,'w')}}
+function econ(f){const sc=SC[S.k];if(f.shield>0)f.shield--;if(f.cd>0)f.cd--;const inc=own(f).reduce((a,s)=>a+s.v,0)*sc.res*(f.rise?1.4:1);
  f.stones+=inc+f.mem*.15;f.gu+=inc*.25;f.mem+=Math.max(.2,f.mem*.012*(f.rise?2:1));f.life-=1/12*(f.dao==3?.7:1);
  if(f.life<=0){if(f.top>1){f.top--;f.life=R(25,50)*sc.life;L(`${f.name}老祖寿元耗尽坐化，实力大损`,'b')}else{f.mem*=.8;f.life=R(20,40)}}
  const c=f.top**2*90;if(f.top<sc.mx&&f.stones>c*1.5&&Math.random()<.1){f.stones-=c;if(Math.random()<.55-f.top*.03+(f.dao==3?.1:0)){f.top++;f.life+=R(25,45);L(`${f.name}突破至${CN[f.top]}转`,'g2')}else{f.mem*=.9;L(`${f.name}突破失败，折损人手`,'b')}}
- if(f.mem<3||(!own(f).length&&f.mem<8)){f.alive=false;L(`${f.name}凋零消散`,'k')}}
+ if(f.mem<3||(!own(f).length&&f.mem<5)){f.alive=false;L(`${f.name}凋零消散`,'k')}}
 function act(f){const o=S.f.filter(g=>g.alive&&g.id!==f.id),al=allies(f),anx=f.life<12?1:0,
- w={dev:3,hoard:f.greed*2.5,ally:al.length<2?1.5:.3,raid:f.aggr*3+anx*3,betray:0,chase:S.realm?4:0,scheme:f.xian?1.5:(f.dao==1?.8:0)},weak=al.find(g=>pw(f)>pw(g)*1.8);
+ w={dev:3,hoard:f.greed*2.5,ally:al.length<2?1.5:.3,raid:(f.cd>0?0:f.aggr*2.4)+anx*2.5,betray:0,chase:S.realm?4:0,scheme:f.xian?1.5:(f.dao==1?.8:0)},weak=al.find(g=>pw(f)>pw(g)*1.8);
  if(weak)w.betray=(1-f.loyal)*4;const k=pick(w);
  if(k=='dev'){f.mem+=f.mem*.04;f.gu+=f.stones*.1;f.stones*=.9}
  else if(k=='hoard'){f.stones*=1.05}
  else if(k=='ally'){const c=o.filter(g=>!isAl(f.id,g.id)&&S.rel[f.id][g.id]>-25).sort((a,b)=>S.rel[f.id][b.id]-S.rel[f.id][a.id])[0];if(c&&Math.random()<(f.dao==1?.9:.7)){S.al[key(f.id,c.id)]=1;S.rel[f.id][c.id]+=20;S.rel[c.id][f.id]+=20;L(`${f.name}与${c.name}结盟`,'g2')}}
- else if(k=='raid'){let best=null,bs=0;o.filter(g=>!isAl(f.id,g.id)).forEach(g=>{const ra=pw(f)/(pw(g)+allies(g).reduce((s,x)=>s+pw(x)*.5,0)),sc=(own(g).length*25+g.stones*.3)*Math.min(ra,2.5)*(ra>1.1?1:.1)*(S.rel[f.id][g.id]>30?.3:1);if(sc>bs){bs=sc;best=g}});if(best)war(f,best)}
+ else if(k=='raid'){let best=null,bs=0;o.filter(g=>!isAl(f.id,g.id)&&!(g.shield>0)).forEach(g=>{const ra=pw(f)/(pw(g)+allies(g).reduce((s,x)=>s+pw(x)*.5,0)),sc=(own(g).length*25+g.stones*.3)*Math.min(ra,2.5)*(ra>1.1?1:.1)*(S.rel[f.id][g.id]>30?.3:1);if(sc>bs){bs=sc;best=g}});if(best)war(f,best)}
  else if(k=='betray'){S.al[key(f.id,weak.id)]=0;S.f.forEach(g=>{if(g.id!=f.id)S.rel[g.id][f.id]-=8});S.rel[weak.id][f.id]-=60;L(`${f.name}背信弃义，撕毁与${weak.name}的盟约`,'b');war(f,weak,true)}
  else if(k=='chase'&&S.realm)S.realm.ch.push(f.id);
  else if(k=='scheme'&&o.length>2){const a=o[R(o.length)|0],b=o[R(o.length)|0];if(a!==b){S.rel[a.id][b.id]-=25;S.rel[b.id][a.id]-=25;L(`蛊仙暗中布局，${f.name}挑动${a.name}与${b.name}反目`,'b')}}}
@@ -82,7 +82,7 @@ function step(){if(S.end)return;S.t++;
  else if(S.realm){const m=S.realm;if(m.ch.length){const c=m.ch.map(i=>S.f[i]).filter(f=>f.alive).sort((a,b)=>pw(b)*R(.7,1.3)-pw(a)*R(.7,1.3)),wn=c[0];if(wn){c.slice(1).forEach(f=>f.mem*=.93);wn.stones+=m.prize;wn.gu+=m.prize*.4;if(Math.random()<.15&&wn.top<SC[S.k].mx)wn.top++;L(`${wn.name}夺得${REG[m.reg]}机缘（${c.length}家争夺）`,'g2')}S.realm=null}else if(--m.ttl<=0){S.realm=null}}
  const me=S.me;if(!me.dead){me.life-=1/12;if(me.join!==null&&S.f[me.join].alive){me.stones+=4*me.top;me.gu+=1}else me.join=null;if(me.life<=0){me.dead=true;L('你寿元耗尽，坐化于天地间。继续观战。','k')}}
  if(me.fid!==null&&!S.f[me.fid].alive){me.fid=null;L('你的家族覆灭了','k')}
- const al=S.f.filter(f=>f.alive);if(al.length<=1||al.some(f=>own(f).length>=11)){S.end=true;spd=0;L(`天下一统：${al.sort((a,b)=>pw(b)-pw(a))[0].name}问鼎蛊界`,'k')}}
+ const al=S.f.filter(f=>f.alive);if(al.length<=1||al.some(f=>own(f).length>=12)){S.end=true;spd=0;L(`天下一统：${al.sort((a,b)=>pw(b)-pw(a))[0].name}问鼎蛊界`,'k')}}
 // ===== 流浪蛊师 =====
 function ma(k){const m=S.me;if(m.dead||S.end)return;const rg=+$('#rg').value;
  if(k=='tour'){m.at=rg;const g=R(8,30)*m.top*(m.dao==1?1.3:1);m.stones+=g;m.gu+=g*.3;if(Math.random()<(m.dao==1?.06:.12)){m.life-=R(2,6);m.stones*=.7;L('你游历遇险，负伤而逃','b')}else if(Math.random()<.08){m.stones+=100;L('你得蛊仙遗泽，大有收获','g2')}else L(`你游历${REG[rg]}，得${g|0}元石`)}
